@@ -1,0 +1,377 @@
+Theory of Matrix Multiplication using CUDA in C++
+
+Matrix multiplication is one of the most important operations in computer science, mathematics, scientific computing, machine learning, graphics processing, and artificial intelligence. It is widely used in image processing, neural networks, simulations, game development, and high-performance computing applications. In this practical, matrix multiplication is implemented using CUDA programming on a GPU.
+
+CUDA (Compute Unified Device Architecture) is a parallel computing platform developed by NVIDIA that allows programs to execute on Graphics Processing Units (GPUs). GPUs contain thousands of cores that can perform multiple calculations simultaneously, making them much faster than CPUs for parallel tasks such as matrix operations.
+
+The main objective of this practical is to perform matrix multiplication using CUDA parallel programming and understand how GPU threads execute computations efficiently.
+
+The program begins with the inclusion of required header files:
+
+#include <iostream>
+#include <cuda_runtime.h>
+#include <limits>
+
+The iostream header is used for input and output operations. The cuda_runtime.h header provides CUDA runtime functions such as memory allocation, memory transfer, and kernel execution. The limits header is used for input validation and handling invalid user inputs.
+
+The statement:
+
+using namespace std;
+
+allows standard C++ functions and objects to be used without writing std:: repeatedly.
+
+⸻
+
+CUDA Programming Model
+
+CUDA programming follows a host-device model.
+
+* The Host refers to the CPU.
+* The Device refers to the GPU.
+
+The CPU manages memory allocation, input/output operations, and kernel launching, while the GPU performs parallel computations.
+
+CUDA programs use special functions called kernels, which execute on the GPU using thousands of parallel threads.
+
+⸻
+
+CUDA Kernel Function
+
+The CUDA kernel used for matrix multiplication is:
+
+__global__ void multiply(int* A, int* B, int* C,
+                         int rowsA, int colsA, int colsB)
+
+The keyword:
+
+__global__
+
+indicates that this function is a CUDA kernel and will execute on the GPU.
+
+The parameters:
+
+* A → First matrix
+* B → Second matrix
+* C → Result matrix
+* rowsA → Number of rows in matrix A
+* colsA → Number of columns in matrix A
+* colsB → Number of columns in matrix B
+
+Inside the kernel, each thread computes one element of the result matrix.
+
+The row index is calculated as:
+
+int row = blockIdx.y * blockDim.y + threadIdx.y;
+
+The column index is calculated as:
+
+int col = blockIdx.x * blockDim.x + threadIdx.x;
+
+CUDA organizes threads into:
+
+* Threads
+* Blocks
+* Grids
+
+Here:
+
+* threadIdx gives the thread number inside a block.
+* blockIdx gives the block number inside the grid.
+* blockDim gives the dimensions of a block.
+
+These calculations determine which matrix element each thread is responsible for computing.
+
+The condition:
+
+if (row < rowsA && col < colsB)
+
+ensures that threads operate only within valid matrix boundaries.
+
+The summation variable is initialized:
+
+int sum = 0;
+
+Matrix multiplication follows the formula:
+
+C_{ij}=\sum_{k=0}^{n-1} A_{ik} \times B_{kj}
+
+The loop:
+
+for (int i = 0; i < colsA; i++)
+
+performs multiplication and accumulation.
+
+The statement:
+
+sum += A[row * colsA + i] *
+       B[i * colsB + col];
+
+multiplies corresponding elements of matrices A and B and adds them to the sum.
+
+Finally, the result is stored in matrix C:
+
+C[row * colsB + col] = sum;
+
+Thus, each GPU thread computes one element of the output matrix in parallel.
+
+⸻
+
+Matrix Printing Function
+
+The function used for displaying matrices is:
+
+void printMatrix(int* matrix, int rows, int cols)
+
+The nested loops:
+
+for (int i = 0; i < rows; i++)
+
+and
+
+for (int j = 0; j < cols; j++)
+
+traverse all matrix elements.
+
+The statement:
+
+cout << matrix[i * cols + j] << " ";
+
+prints matrix elements row by row.
+
+⸻
+
+Safe Integer Input Function
+
+The function:
+
+int getInt(string message)
+
+is used for secure integer input validation.
+
+The loop:
+
+while (true)
+
+continues until valid input is entered.
+
+The condition:
+
+if (cin.fail())
+
+checks whether the user entered invalid data.
+
+If invalid input occurs:
+
+* The error state is cleared using:
+
+cin.clear();
+
+* Invalid input is removed using:
+
+cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+The condition:
+
+else if (value <= 0)
+
+ensures matrix dimensions are greater than zero.
+
+This function improves program reliability and prevents crashes due to invalid input.
+
+⸻
+
+Matrix Input Function
+
+The matrix input function is:
+
+void inputMatrix(int* mat, int rows, int cols, string name)
+
+This function accepts matrix elements from the user.
+
+Nested loops traverse matrix positions:
+
+for (int i = 0; i < rows; i++)
+
+and
+
+for (int j = 0; j < cols; j++)
+
+The statement:
+
+cin >> mat[i * cols + j];
+
+stores matrix elements in one-dimensional array format.
+
+Again, invalid input handling is performed using cin.fail().
+
+⸻
+
+Main Function Explanation
+
+The execution of the program starts from the main() function.
+
+Matrix dimensions are declared:
+
+int rowsA, colsA;
+int rowsB, colsB;
+
+The dimensions are accepted from the user using:
+
+rowsA = getInt("Enter rows of Matrix A: ");
+colsA = getInt("Enter cols of Matrix A: ");
+
+The condition for valid matrix multiplication is:
+
+\text{cols}(A)=\text{rows}(B)
+
+This condition is checked using:
+
+if (colsA != rowsB)
+
+If dimensions are invalid, the user is asked to re-enter them.
+
+⸻
+
+Host Memory Allocation
+
+Memory for matrices is allocated on the CPU using:
+
+int* A = new int[rowsA * colsA];
+int* B = new int[rowsB * colsB];
+int* C = new int[rowsA * colsB];
+
+These arrays store matrices in host memory.
+
+⸻
+
+Device Memory Allocation
+
+CUDA device memory is allocated using:
+
+cudaMalloc(&d_A, rowsA * colsA * sizeof(int));
+
+Similarly, memory is allocated for matrices B and C.
+
+cudaMalloc() allocates memory on the GPU.
+
+⸻
+
+Memory Transfer
+
+Host-to-device memory transfer is performed using:
+
+cudaMemcpy(d_A, A,
+           rowsA * colsA * sizeof(int),
+           cudaMemcpyHostToDevice);
+
+This copies matrix A from CPU memory to GPU memory.
+
+The same process is repeated for matrix B.
+
+⸻
+
+Threads and Blocks Configuration
+
+CUDA threads are organized using:
+
+int THREADS = 16;
+
+A 16×16 thread block is created:
+
+dim3 threads(THREADS, THREADS);
+
+The number of blocks required is calculated using:
+
+dim3 blocks(
+    (colsB + THREADS - 1) / THREADS,
+    (rowsA + THREADS - 1) / THREADS
+);
+
+This ensures complete coverage of the result matrix.
+
+⸻
+
+Kernel Launch
+
+The CUDA kernel is launched using:
+
+multiply<<<blocks, threads>>>(
+    d_A, d_B, d_C,
+    rowsA, colsA, colsB
+);
+
+This syntax specifies:
+
+* Grid size (blocks)
+* Block size (threads)
+
+CUDA then executes thousands of threads in parallel.
+
+The statement:
+
+cudaDeviceSynchronize();
+
+waits until all GPU threads complete execution.
+
+⸻
+
+Copying Result Back to Host
+
+The result matrix is copied from GPU memory to CPU memory using:
+
+cudaMemcpy(C, d_C,
+           rowsA * colsB * sizeof(int),
+           cudaMemcpyDeviceToHost);
+
+This transfers the computed result matrix back to the host.
+
+⸻
+
+Memory Cleanup
+
+Host memory is released using:
+
+delete[] A;
+delete[] B;
+delete[] C;
+
+GPU memory is released using:
+
+cudaFree(d_A);
+cudaFree(d_B);
+cudaFree(d_C);
+
+This prevents memory leaks.
+
+⸻
+
+Advantages of CUDA Matrix Multiplication
+
+CUDA-based matrix multiplication provides several advantages:
+
+1. Faster execution using GPU parallelism.
+2. Efficient handling of large matrices.
+3. Better utilization of GPU cores.
+4. Reduced computation time.
+5. High performance for scientific applications.
+
+⸻
+
+Applications of Matrix Multiplication
+
+Matrix multiplication is widely used in:
+
+* Artificial Intelligence
+* Machine Learning
+* Neural Networks
+* Computer Graphics
+* Image Processing
+* Scientific Simulations
+* Game Development
+* Data Analytics
+
+⸻
+
+Conclusion
+
+This practical demonstrates matrix multiplication using CUDA programming in C++. CUDA kernels execute computations on the GPU using parallel threads, significantly improving performance compared to CPU execution. The program includes matrix input validation, memory allocation, data transfer between host and device, kernel execution, and result retrieval. CUDA concepts such as threads, blocks, grids, device memory, and kernel functions are used to perform efficient parallel matrix multiplication. This practical helps in understanding GPU programming, CUDA architecture, parallel computation, and high-performance computing techniques.

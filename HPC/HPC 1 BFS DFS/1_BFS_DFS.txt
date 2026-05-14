@@ -1,0 +1,238 @@
+Theory of Parallel BFS and DFS using OpenMP in C++
+
+Graph traversal is one of the most important concepts in computer science and is widely used in applications such as social networks, GPS navigation systems, web crawling, artificial intelligence, network routing, and recommendation systems. A graph is a non-linear data structure that consists of vertices (nodes) and edges (connections between nodes). To process or analyze graphs, traversal algorithms are used. The two most commonly used graph traversal techniques are Breadth First Search (BFS) and Depth First Search (DFS).
+
+In this practical, BFS and DFS are implemented using parallel programming with the help of OpenMP in C++. OpenMP is an API that supports multi-threaded programming and allows programs to execute tasks simultaneously using multiple CPU cores. The purpose of this practical is to improve the performance of graph traversal algorithms by using parallel execution instead of sequential execution.
+
+The program begins with the inclusion of required header files:
+
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <omp.h>
+
+The iostream header is used for input and output operations. The vector header is used to create dynamic arrays for storing adjacency lists of the graph. The queue header is required for BFS traversal because BFS works using a queue data structure. The omp.h header provides OpenMP functions and directives required for parallel execution.
+
+The statement:
+
+using namespace std;
+
+allows the use of standard C++ functions and classes without writing std:: repeatedly.
+
+The program defines a class named Graph:
+
+class Graph {
+    int V;
+    vector<vector<int>> adj;
+
+Here, V stores the number of vertices in the graph, and adj represents the adjacency list. An adjacency list is a memory-efficient way of representing graphs where each vertex stores a list of its neighboring vertices.
+
+The constructor of the graph class is written as:
+
+Graph(int V) {
+    this->V = V;
+    adj.resize(V);
+}
+
+This constructor initializes the graph with a given number of vertices and resizes the adjacency list accordingly.
+
+The function used to add edges is:
+
+void addEdge(int u, int v) {
+    adj[u].push_back(v);
+    adj[v].push_back(u);
+}
+
+This function creates an undirected graph by connecting vertex u to vertex v and vertex v to vertex u.
+
+⸻
+
+Parallel Breadth First Search (BFS)
+
+Breadth First Search traverses the graph level by level. It first visits the starting node, then all its neighboring nodes, then neighbors of those nodes, and so on. BFS uses a queue data structure to maintain the order of traversal.
+
+The BFS function is defined as:
+
+void parallelBFS(int start)
+
+Inside this function:
+
+vector<bool> visited(V, false);
+queue<int> q;
+
+The visited vector keeps track of nodes that have already been visited to avoid repeated traversal. The queue q stores nodes that need to be processed.
+
+The starting node is marked visited and inserted into the queue:
+
+visited[start] = true;
+q.push(start);
+
+The traversal begins using a while loop:
+
+while (!q.empty())
+
+This loop continues until the queue becomes empty.
+
+The current node is removed from the queue:
+
+int node = q.front();
+q.pop();
+
+The node is then displayed on the screen.
+
+The most important part of the program is the parallelization using OpenMP:
+
+#pragma omp parallel for
+
+This directive tells the compiler to divide the loop iterations among multiple threads. Each thread processes different neighbors of the current node simultaneously.
+
+The loop is:
+
+for (int i = 0; i < adj[node].size(); i++)
+
+This loop iterates through all neighboring vertices of the current node.
+
+Since multiple threads may try to modify shared resources such as the queue and visited array at the same time, synchronization is required. Therefore, the following directive is used:
+
+#pragma omp critical
+
+A critical section allows only one thread at a time to execute that block of code. This prevents race conditions and data inconsistency.
+
+Inside the critical section:
+
+if (!visited[neighbor]) {
+    visited[neighbor] = true;
+    q.push(neighbor);
+}
+
+The neighbor is marked as visited and inserted into the queue only if it has not already been processed.
+
+Thus, BFS traversal is performed in parallel, improving execution speed for large graphs.
+
+⸻
+
+Parallel Depth First Search (DFS)
+
+Depth First Search explores one branch of the graph completely before moving to another branch. DFS is generally implemented recursively using function calls.
+
+The utility function for DFS is:
+
+void parallelDFSUtil(int node, vector<bool> &visited)
+
+This function recursively visits graph nodes.
+
+A boolean variable is declared:
+
+bool alreadyVisited;
+
+This variable checks whether the node has already been visited.
+
+Again, synchronization is required because multiple threads may access the visited array simultaneously. Therefore:
+
+#pragma omp critical
+
+is used.
+
+Inside the critical section:
+
+alreadyVisited = visited[node];
+if (!visited[node]) {
+    visited[node] = true;
+    cout << node << " ";
+}
+
+The node is marked visited and displayed.
+
+If the node was already visited, the function returns:
+
+if (alreadyVisited)
+    return;
+
+The neighbors are processed in parallel using:
+
+#pragma omp parallel for
+
+The loop iterates through all neighboring nodes:
+
+for (int i = 0; i < adj[node].size(); i++)
+
+For each unvisited neighbor:
+
+if (!visited[neighbor]) {
+    parallelDFSUtil(neighbor, visited);
+}
+
+the DFS function is called recursively.
+
+Thus, DFS traversal is also parallelized using OpenMP.
+
+⸻
+
+Main Function Explanation
+
+The execution of the program starts from the main() function.
+
+The statement:
+
+omp_set_num_threads(4);
+
+sets the number of OpenMP threads to 4. This means four threads can execute simultaneously. This is especially important in environments like Google Colab where the default number of threads may be limited.
+
+The graph is created using:
+
+Graph g(6);
+
+This creates a graph with 6 vertices numbered from 0 to 5.
+
+Edges are added using:
+
+g.addEdge(0, 1);
+g.addEdge(0, 2);
+g.addEdge(2, 3);
+g.addEdge(1, 4);
+g.addEdge(2, 5);
+
+These statements define the structure of the graph.
+
+The starting node is declared as:
+
+int start = 0;
+
+Finally, both traversal methods are called:
+
+g.parallelBFS(start);
+g.parallelDFS(start);
+
+These functions perform parallel BFS and DFS traversals starting from node 0.
+
+⸻
+
+Advantages of Parallel Graph Traversal
+
+Parallel graph traversal offers several advantages:
+
+1. Faster execution for large graphs.
+2. Better CPU utilization using multiple cores.
+3. Reduced computation time in real-time systems.
+4. Improved performance in applications like AI, networking, and big data analysis.
+
+⸻
+
+Applications of Parallel BFS and DFS
+
+Parallel BFS and DFS are widely used in:
+
+* Social network analysis
+* Search engines and web crawlers
+* GPS and shortest path algorithms
+* Artificial Intelligence
+* Network routing protocols
+* Data mining
+* Recommendation systems
+* Image processing
+
+⸻
+
+Conclusion
+
+This practical demonstrates the implementation of parallel BFS and DFS algorithms using OpenMP in C++. OpenMP directives such as #pragma omp parallel for and #pragma omp critical are used to achieve parallel execution and synchronization among threads. BFS uses a queue for level-order traversal, while DFS uses recursion for deep traversal. By parallelizing graph traversal algorithms, the execution becomes faster and more efficient for large datasets. This practical helps in understanding graph algorithms, parallel programming concepts, thread synchronization, and the use of OpenMP in real-world applications.

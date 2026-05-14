@@ -1,0 +1,131 @@
+This practical demonstrates the implementation of a Convolutional Neural Network (CNN) for image classification using the Fashion MNIST dataset. The objective of this experiment is to train a deep learning model capable of recognizing different categories of fashion items such as shirts, shoes, dresses, bags, and trousers from grayscale images. Image classification is one of the most important applications of Deep Learning and Computer Vision. In this practical, TensorFlow and Keras are used to design, train, and evaluate the CNN model.
+
+The practical begins by importing the Fashion MNIST dataset using:
+
+from tensorflow.keras.datasets import fashion_mnist
+
+Fashion MNIST is a popular dataset provided by Keras for machine learning experiments. It contains grayscale images of clothing and fashion accessories. Each image belongs to one of ten different categories. The images are 28×28 pixels in size and are commonly used as a replacement for the traditional handwritten digit MNIST dataset.
+
+The dataset is loaded using:
+
+(train_x, train_y), (test_x, test_y) = fashion_mnist.load_data()
+
+The load_data() function downloads and loads the dataset into training and testing sets. The variable train_x contains the training images, while train_y contains the corresponding labels. Similarly, test_x and test_y contain testing images and labels. The training dataset is used to train the neural network, while the testing dataset is used to evaluate the model’s performance on unseen data.
+
+The next step imports the required modules for building the Convolutional Neural Network:
+
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense, Flatten, MaxPooling2D, Conv2D
+
+The Sequential model is used to create a neural network where layers are arranged sequentially. The Dense layer represents a fully connected neural network layer. Flatten converts multidimensional data into a one-dimensional vector. MaxPooling2D performs pooling operations to reduce spatial dimensions, while Conv2D is used for convolution operations in CNNs.
+
+The CNN model is initialized using:
+
+model = Sequential()
+
+This creates an empty sequential neural network model.
+
+The first layer added is the convolutional layer:
+
+model.add(Conv2D(filters=64, kernel_size=(3,3), activation='relu', input_shape=(28, 28, 1)))
+
+The Conv2D layer is the most important component of a CNN. It applies convolution operations to extract important features such as edges, textures, and patterns from images. The parameter filters=64 specifies that the layer will learn 64 different feature maps. The parameter kernel_size=(3,3) indicates that a 3×3 filter matrix will slide over the image to perform convolution. The activation='relu' parameter applies the ReLU activation function, which introduces non-linearity into the model and improves learning capability.
+
+The parameter input_shape=(28, 28, 1) specifies the dimensions of the input image. Here, 28×28 represents the image height and width, while 1 indicates that the image is grayscale and contains only one color channel.
+
+After the convolutional layer, a pooling layer is added:
+
+model.add(MaxPooling2D(pool_size=(2,2)))
+
+Max pooling is used to reduce the spatial dimensions of feature maps while retaining important information. The parameter pool_size=(2,2) means that a 2×2 matrix is used for pooling. The pooling layer selects the maximum value from each region, reducing computational complexity and helping prevent overfitting.
+
+The next layer is:
+
+model.add(Flatten())
+
+The Flatten() layer converts the two-dimensional feature maps into a one-dimensional vector so that the data can be fed into fully connected dense layers. CNN layers produce multidimensional outputs, but dense layers require one-dimensional input.
+
+The first dense hidden layer is added using:
+
+model.add(Dense(128, activation="relu"))
+
+This fully connected layer contains 128 neurons and uses the ReLU activation function. Hidden layers help the neural network learn complex relationships between extracted image features and output categories.
+
+The output layer is defined as:
+
+model.add(Dense(10, activation="softmax"))
+
+The output layer contains 10 neurons because the Fashion MNIST dataset has 10 different classes. The softmax activation function converts the output into probability values for each class. The class with the highest probability is selected as the predicted category.
+
+The statement:
+
+model.summary()
+
+prints the architecture of the neural network. It displays information such as layer names, output shapes, and the number of trainable parameters.
+
+The NumPy library is imported next:
+
+import numpy as np
+
+NumPy is used for numerical operations and handling arrays efficiently.
+
+The model is then compiled using:
+
+model.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+
+Compilation configures the neural network for training. The adam optimizer is an adaptive optimization algorithm that efficiently updates weights during training. The loss function sparse_categorical_crossentropy is used because this is a multi-class classification problem where class labels are stored as integers rather than one-hot encoded vectors. The accuracy metric measures the percentage of correctly classified images.
+
+The model is trained using:
+
+model.fit(train_x.astype(np.float32), train_y.astype(np.float32), epochs=5, validation_split=0.2)
+
+The fit() function trains the neural network using the training dataset. The parameter epochs=5 means the entire dataset will pass through the model five times during training. The parameter validation_split=0.2 reserves 20% of the training data for validation purposes. Validation data helps monitor model performance during training and detect overfitting.
+
+The method astype(np.float32) converts the image and label data into floating-point format because TensorFlow performs computations more efficiently with floating-point values.
+
+After training, the model is evaluated using:
+
+loss, acc = model.evaluate(test_x, test_y)
+
+The evaluate() function calculates the loss and accuracy on the testing dataset. The variable loss stores the testing loss value, while acc stores the testing accuracy. High accuracy indicates that the CNN has learned image patterns effectively.
+
+The following list stores the names of all fashion categories:
+
+labels = ['t_shirt', 'trouser', 'pullover', 'dress', 'coat', 'sandal', 'shirt', 'sneaker', 'bag', 'ankle_boots']
+
+Each numerical class label corresponds to one fashion item category.
+
+The model then predicts the category of the first testing image using:
+
+predictions = model.predict(test_x[:1])
+
+The predict() function generates probability values for each class. The expression test_x[:1] selects the first image from the testing dataset.
+
+The predicted label is extracted using:
+
+label = labels[np.argmax(predictions)]
+
+The np.argmax() function returns the index of the highest probability value. This index is then used to obtain the corresponding class name from the labels list.
+
+Matplotlib is imported using:
+
+import matplotlib.pyplot as plt
+
+Matplotlib is a plotting library used for data visualization and displaying images.
+
+The predicted label is printed using:
+
+print(label)
+
+Finally, the testing image is displayed using:
+
+plt.imshow(test_x[:1][0])
+plt.show
+
+The imshow() function displays the image, while show() renders it visually. However, the provided code contains a small mistake. The correct statement should be:
+
+plt.show()
+
+Without parentheses, the image may not display properly because the function is not actually called.
+
+Overall, this practical provides a complete understanding of Convolutional Neural Networks and their application in image classification tasks. It explains important concepts such as convolution layers, filters, feature extraction, pooling, flattening, dense layers, activation functions, softmax classification, model compilation, training, evaluation, and prediction. The experiment demonstrates how CNNs can automatically learn visual patterns from images and accurately classify fashion items into different categories.

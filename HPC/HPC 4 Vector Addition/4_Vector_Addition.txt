@@ -1,0 +1,364 @@
+Theory of Vector Addition using CUDA in C++
+
+Vector addition is one of the most basic and important operations in parallel computing. It is widely used in scientific computing, machine learning, graphics processing, simulations, signal processing, and numerical analysis. In this practical, vector addition is implemented using CUDA programming on a GPU.
+
+CUDA (Compute Unified Device Architecture) is a parallel computing platform developed by NVIDIA that allows programmers to use the power of GPUs for general-purpose computing. GPUs contain thousands of lightweight cores that can execute many operations simultaneously, making them highly efficient for parallel tasks such as vector operations.
+
+The objective of this practical is to perform vector addition using CUDA parallel programming and understand concepts such as kernels, threads, blocks, grids, memory allocation, and data transfer between CPU and GPU.
+
+The program begins with the inclusion of required header files:
+
+#include <iostream>
+#include <cuda_runtime.h>
+#include <limits>
+
+The iostream header is used for input and output operations. The cuda_runtime.h header provides CUDA runtime functions for memory management and kernel execution. The limits header is used for safe input validation.
+
+The statement:
+
+using namespace std;
+
+allows standard C++ functions and objects to be used without writing std::.
+
+⸻
+
+CUDA Programming Model
+
+CUDA follows a host-device programming model.
+
+* The Host refers to the CPU.
+* The Device refers to the GPU.
+
+The CPU controls program execution, memory allocation, and kernel launching, while the GPU performs parallel computations.
+
+CUDA programs use kernels, which are functions executed on the GPU by multiple threads simultaneously.
+
+⸻
+
+CUDA Kernel Function
+
+The CUDA kernel used for vector addition is:
+
+__global__ void add(int* A, int* B, int* C, int size)
+
+The keyword:
+
+__global__
+
+indicates that this function is a CUDA kernel and will execute on the GPU.
+
+The parameters are:
+
+* A → First vector
+* B → Second vector
+* C → Result vector
+* size → Total number of elements
+
+Inside the kernel, each thread computes one element of the result vector.
+
+The thread ID is calculated using:
+
+int tid = blockIdx.x * blockDim.x + threadIdx.x;
+
+CUDA organizes execution into:
+
+* Threads
+* Blocks
+* Grids
+
+Here:
+
+* threadIdx.x gives the thread number inside a block.
+* blockIdx.x gives the block number.
+* blockDim.x gives the total number of threads per block.
+
+The formula calculates a unique global thread ID for each thread.
+
+The condition:
+
+if (tid < size)
+
+ensures that threads process only valid vector elements.
+
+Vector addition follows the formula:
+
+C_i = A_i + B_i
+
+The addition operation is performed using:
+
+C[tid] = A[tid] + B[tid];
+
+Thus, every thread independently adds one pair of vector elements in parallel.
+
+⸻
+
+Vector Printing Function
+
+The function used for displaying vectors is:
+
+void print(int* vec, int size)
+
+The loop:
+
+for (int i = 0; i < size; i++)
+
+traverses all vector elements.
+
+The statement:
+
+cout << vec[i] << " ";
+
+prints each vector element.
+
+This function is used for displaying input vectors and the result vector.
+
+⸻
+
+Safe Integer Input Function
+
+The function:
+
+int getInt(string message)
+
+is used for secure integer input validation.
+
+The infinite loop:
+
+while (true)
+
+continues until valid input is entered.
+
+The condition:
+
+if (cin.fail())
+
+checks whether the entered value is invalid.
+
+If invalid input occurs:
+
+* Error flags are cleared using:
+
+cin.clear();
+
+* Invalid input is removed using:
+
+cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+The condition:
+
+else if (value <= 0)
+
+ensures the size entered is greater than zero.
+
+This function improves program safety and prevents incorrect input handling.
+
+⸻
+
+Safe Vector Input Function
+
+The vector input function is:
+
+void inputVector(int* vec, int size, string name)
+
+This function accepts vector elements from the user.
+
+The loop:
+
+for (int i = 0; i < size; i++)
+
+iterates through all vector positions.
+
+The statement:
+
+cin >> vec[i];
+
+stores vector elements entered by the user.
+
+Again, input validation is performed using cin.fail() to ensure valid numeric input.
+
+⸻
+
+Main Function Explanation
+
+The execution of the program begins from the main() function.
+
+The vector size is declared as:
+
+int N;
+
+The size is accepted using:
+
+N = getInt("Enter size of vectors: ");
+
+The memory size in bytes is calculated as:
+
+size_t bytes = N * sizeof(int);
+
+This calculates the total memory required for vectors.
+
+⸻
+
+Host Memory Allocation
+
+Memory for vectors is allocated on the CPU using:
+
+int *A = new int[N];
+int *B = new int[N];
+int *C = new int[N];
+
+Here:
+
+* A stores the first vector
+* B stores the second vector
+* C stores the result vector
+
+The vectors are filled using:
+
+inputVector(A, N, "A");
+inputVector(B, N, "B");
+
+The vectors are displayed using the print() function.
+
+⸻
+
+Device Memory Allocation
+
+GPU memory is allocated using:
+
+cudaMalloc(&d_A, bytes);
+cudaMalloc(&d_B, bytes);
+cudaMalloc(&d_C, bytes);
+
+cudaMalloc() allocates memory on the GPU device.
+
+The device pointers are:
+
+* d_A
+* d_B
+* d_C
+
+These represent vectors stored in GPU memory.
+
+⸻
+
+Memory Transfer from Host to Device
+
+Data is copied from CPU memory to GPU memory using:
+
+cudaMemcpy(d_A, A, bytes, cudaMemcpyHostToDevice);
+
+Similarly, vector B is copied.
+
+The function cudaMemcpy() transfers data between host and device memory.
+
+The parameter:
+
+cudaMemcpyHostToDevice
+
+specifies the direction of transfer.
+
+⸻
+
+Threads and Blocks Configuration
+
+The number of threads per block is defined as:
+
+int threadsPerBlock = 256;
+
+This means each CUDA block contains 256 threads.
+
+The number of blocks required is calculated using:
+
+int blocksPerGrid = (N + threadsPerBlock - 1) / threadsPerBlock;
+
+This formula ensures enough blocks are created to process all vector elements.
+
+CUDA automatically organizes threads into blocks and grids during execution.
+
+⸻
+
+Kernel Launch
+
+The CUDA kernel is launched using:
+
+add<<<blocksPerGrid, threadsPerBlock>>>(d_A, d_B, d_C, N);
+
+This syntax specifies:
+
+* Number of blocks (blocksPerGrid)
+* Number of threads per block (threadsPerBlock)
+
+CUDA then executes many threads simultaneously on the GPU.
+
+The statement:
+
+cudaDeviceSynchronize();
+
+waits until all GPU threads complete execution before proceeding.
+
+⸻
+
+Copying Result Back to Host
+
+The result vector is copied from GPU memory back to CPU memory using:
+
+cudaMemcpy(C, d_C, bytes, cudaMemcpyDeviceToHost);
+
+The parameter:
+
+cudaMemcpyDeviceToHost
+
+specifies that data is transferred from GPU to CPU.
+
+The result vector is then displayed using the print() function.
+
+⸻
+
+Memory Cleanup
+
+Host memory is released using:
+
+delete[] A;
+delete[] B;
+delete[] C;
+
+GPU memory is released using:
+
+cudaFree(d_A);
+cudaFree(d_B);
+cudaFree(d_C);
+
+This prevents memory leaks and frees allocated resources.
+
+⸻
+
+Advantages of CUDA Vector Addition
+
+CUDA-based vector addition provides several advantages:
+
+1. Faster execution using GPU parallelism.
+2. Efficient handling of large datasets.
+3. Better utilization of GPU resources.
+4. Reduced computation time.
+5. High performance for scientific applications.
+
+⸻
+
+Applications of Vector Addition
+
+Vector addition is widely used in:
+
+* Machine Learning
+* Artificial Intelligence
+* Graphics Processing
+* Scientific Simulations
+* Signal Processing
+* Image Processing
+* Numerical Computation
+* Data Analytics
+
+⸻
+
+Conclusion
+
+This practical demonstrates vector addition using CUDA programming in C++. CUDA kernels execute operations on the GPU using parallel threads, allowing faster computation compared to CPU-based execution. The program includes input validation, memory allocation, host-to-device data transfer, kernel execution, result retrieval, and memory cleanup. CUDA concepts such as kernels, threads, blocks, grids, and device memory are used to perform efficient parallel vector addition. This practical helps in understanding GPU programming, CUDA architecture, and parallel computation techniques used in high-performance computing systems.

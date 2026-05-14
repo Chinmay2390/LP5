@@ -1,0 +1,259 @@
+Theory of Parallel Reduction Operations using OpenMP in C++
+
+Reduction operations are very important in parallel programming and data processing. A reduction operation combines multiple values into a single result using operations such as addition, minimum, maximum, multiplication, or logical operations. In this practical, OpenMP reduction is used to find the minimum value, maximum value, summation, and average of elements in an array using parallel programming in C++.
+
+The main objective of this practical is to understand how OpenMP performs reduction operations efficiently using multiple threads and how parallel processing improves computational speed compared to sequential execution.
+
+The program uses OpenMP, which is an API used for parallel programming on shared-memory systems. OpenMP allows work to be divided among multiple CPU threads so that operations can execute simultaneously.
+
+The required header files are included at the beginning of the program:
+
+#include <iostream>
+#include <omp.h>
+
+The iostream header file is used for input and output operations, while omp.h provides OpenMP functions and directives required for parallel programming.
+
+The statement:
+
+using namespace std;
+
+allows standard C++ functions and objects to be used directly without writing std::.
+
+⸻
+
+Reduction in OpenMP
+
+In parallel programming, multiple threads execute simultaneously. If all threads try to update the same variable at the same time, race conditions may occur, resulting in incorrect output.
+
+To solve this problem, OpenMP provides the reduction clause.
+
+The general syntax is:
+
+#pragma omp parallel for reduction(operation : variable)
+
+The reduction clause creates a private copy of the variable for each thread. Each thread performs operations independently, and after execution, all partial results are combined into a final result.
+
+In this practical, reduction operations are used with:
+
+* min for minimum value
+* max for maximum value
+* + for summation
+
+⸻
+
+Finding Minimum Value
+
+The function to find the minimum value is:
+
+int minval(int arr[], int n)
+
+This function accepts an integer array and its size as parameters.
+
+The minimum value variable is initialized:
+
+int minval = arr[0];
+
+Initially, the first element is considered the minimum.
+
+The important OpenMP directive used is:
+
+#pragma omp parallel for reduction(min : minval)
+
+This statement divides loop iterations among multiple threads and performs reduction using the min operator.
+
+The loop is:
+
+for (int i = 0; i < n; i++)
+
+Each thread processes different elements of the array simultaneously.
+
+The condition:
+
+if (arr[i] < minval)
+    minval = arr[i];
+
+checks whether the current element is smaller than the current minimum value. If true, the minimum value is updated.
+
+After all threads complete execution, OpenMP combines all thread-local minimum values into one final minimum value.
+
+Finally, the function returns the smallest element in the array.
+
+⸻
+
+Finding Maximum Value
+
+The function for maximum value is:
+
+int maxval(int arr[], int n)
+
+The maximum value variable is initialized as:
+
+int maxval = arr[0];
+
+The OpenMP reduction directive used is:
+
+#pragma omp parallel for reduction(max : maxval)
+
+This performs parallel reduction using the max operation.
+
+The loop iterates through all array elements:
+
+for (int i = 0; i < n; i++)
+
+The condition:
+
+if (arr[i] > maxval)
+    maxval = arr[i];
+
+checks whether the current element is larger than the current maximum value.
+
+Each thread independently computes a local maximum, and OpenMP combines all local maximum values into one final maximum result.
+
+The function then returns the largest element in the array.
+
+⸻
+
+Finding Sum of Array Elements
+
+The summation function is:
+
+int sum(int arr[], int n)
+
+The sum variable is initialized:
+
+int sum = 0;
+
+The reduction directive used is:
+
+#pragma omp parallel for reduction(+ : sum)
+
+Here, the + operator is used for reduction.
+
+The loop:
+
+for (int i = 0; i < n; i++)
+
+divides array elements among threads.
+
+Each thread computes a partial sum independently.
+
+The statement:
+
+sum += arr[i];
+
+adds the current element to the thread-local sum.
+
+After all threads complete execution, OpenMP combines all partial sums into the final total sum.
+
+The function then returns the total summation of all elements.
+
+⸻
+
+Finding Average
+
+The average function is:
+
+double average(int arr[], int n)
+
+The average is calculated using the formula:
+
+\text{Average} = \frac{\text{Sum of Elements}}{\text{Number of Elements}}
+
+The implementation is:
+
+return (double)sum(arr, n) / n;
+
+The sum() function is called to calculate the total sum of elements, and the result is divided by the number of elements n.
+
+The type casting (double) ensures floating-point division so that decimal values are preserved.
+
+⸻
+
+Main Function Explanation
+
+The execution of the program begins from the main() function.
+
+The statement:
+
+omp_set_num_threads(4);
+
+sets the number of OpenMP threads to 4. This means four threads can execute simultaneously.
+
+The array is declared as:
+
+int arr[] = {1, 2, 3, 4, 5};
+
+The size of the array is:
+
+int n = 5;
+
+The functions are called one by one:
+
+minval(arr, n)
+
+finds the minimum value.
+
+maxval(arr, n)
+
+finds the maximum value.
+
+sum(arr, n)
+
+calculates the total summation.
+
+average(arr, n)
+
+calculates the average.
+
+The results are displayed using cout.
+
+⸻
+
+OpenMP Reduction Clause
+
+The reduction clause is one of the most important concepts in OpenMP.
+
+The syntax:
+
+reduction(operator : variable)
+
+works as follows:
+
+1. Each thread gets its own private copy of the variable.
+2. Threads independently perform operations on their private copies.
+3. OpenMP combines all results at the end using the specified operator.
+
+This avoids race conditions and improves parallel execution efficiency.
+
+⸻
+
+Advantages of Reduction Operations
+
+Reduction operations provide several advantages:
+
+1. Faster computation using multiple threads.
+2. Efficient handling of large datasets.
+3. Automatic synchronization by OpenMP.
+4. Avoidance of race conditions.
+5. Better CPU utilization.
+
+⸻
+
+Applications of Reduction Operations
+
+Reduction operations are widely used in:
+
+* Scientific computing
+* Data analytics
+* Machine learning
+* Big data processing
+* Numerical simulations
+* Statistical calculations
+* Parallel algorithms
+* Artificial intelligence
+
+⸻
+
+Conclusion
+
+This practical demonstrates the implementation of reduction operations using OpenMP in C++. The program calculates minimum value, maximum value, summation, and average of array elements using parallel processing. OpenMP directives such as #pragma omp parallel for reduction(min : variable), reduction(max : variable), and reduction(+ : variable) are used to safely combine results from multiple threads. The reduction clause eliminates race conditions by creating private copies of variables for each thread and combining results automatically. This practical helps in understanding parallel programming concepts, thread synchronization, OpenMP directives, and efficient data processing techniques.

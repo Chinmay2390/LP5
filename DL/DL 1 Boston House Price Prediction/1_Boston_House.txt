@@ -1,0 +1,87 @@
+This practical demonstrates how to build and train an Artificial Neural Network (ANN) model for house price prediction using Python, Scikit-learn, and TensorFlow/Keras. The main objective of this experiment is to understand the implementation of deep learning techniques for solving regression problems. Regression is a supervised machine learning task in which the output variable is continuous in nature. In this practical, the neural network predicts housing prices based on various input features such as crime rate, number of rooms, tax rate, and other factors available in the housing dataset.
+
+The practical begins with importing the required libraries. The statement from sklearn.datasets import fetch_california_housing is used to load the California Housing dataset available in Scikit-learn. This dataset contains information about houses in California and their corresponding prices. The pandas library is imported using import pandas as pd, which is mainly used for data manipulation and analysis. Pandas provides the DataFrame structure, which organizes data into rows and columns similar to a spreadsheet or SQL table.
+
+The line data = fetch_california_housing() downloads and loads the dataset into memory. The dataset contains feature values and target values. Features are the independent variables used for prediction, while the target variable represents the output to be predicted. The next line, df = pd.DataFrame(data.data, columns=data.feature_names), converts the dataset into a Pandas DataFrame. Here, data.data contains all input features, and data.feature_names provides the column names for those features. After that, the line df['PRICE'] = data.target adds a new column named PRICE containing the target values, which represent the house prices.
+
+The statement print(df.head()) displays the first five rows of the dataset. This is useful for understanding the structure of the data and verifying whether the dataset has been loaded correctly. Functions like head() are commonly used during data preprocessing and exploration.
+
+The practical then switches to using the Boston Housing dataset because the older load_boston() dataset is deprecated in recent Scikit-learn versions. Therefore, the dataset is loaded manually using the line df = pd.read_csv("./1_boston_housing.csv"). The read_csv() function reads the CSV file and converts it into a DataFrame. This dataset contains various housing attributes and a target column named MEDV, which represents the median value of owner-occupied homes.
+
+Next, the dataset is divided into input and output variables. The statement X = df.loc[:, df.columns != 'MEDV'] selects all columns except the MEDV column and stores them in X. These are the independent variables or features used for prediction. The line y = df.loc[:, df.columns == 'MEDV'] selects only the MEDV column, which acts as the dependent variable or target output.
+
+The dataset is then split into training and testing sets using the train_test_split() function from Scikit-learn. The line:
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=123)
+
+divides the data into 70% training data and 30% testing data. Training data is used to train the neural network model, while testing data is used to evaluate its performance on unseen data. The parameter test_size=0.3 indicates that 30% of the dataset will be reserved for testing. The parameter random_state=123 ensures reproducibility, meaning the data split will remain the same every time the code is executed.
+
+After splitting the data, feature scaling is performed using MinMaxScaler. Neural networks perform better when input features are normalized to a common range. The lines:
+
+mms = MinMaxScaler()
+mms.fit(X_train)
+
+create a scaler object and fit it on the training data. The scaler learns the minimum and maximum values of each feature from the training dataset. Then the lines:
+
+X_train = mms.transform(X_train)
+X_test = mms.transform(X_test)
+
+transform both training and testing data into scaled values between 0 and 1. Scaling prevents features with larger values from dominating the learning process and improves convergence during training.
+
+The next step is building the Artificial Neural Network using TensorFlow and Keras. TensorFlow is a popular deep learning framework developed by Google, while Keras provides a high-level interface for designing neural networks easily. The following lines import the required modules:
+
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense
+
+The Sequential model is a linear stack of layers where each layer is connected sequentially. The Dense layer represents a fully connected neural network layer where every neuron is connected to every neuron in the previous layer.
+
+The model is initialized using:
+
+model = Sequential()
+
+This creates an empty neural network model. Layers are then added one by one. The first layer is:
+
+model.add(Dense(128, input_shape=(13,), activation='relu', name='dense_1'))
+
+This line creates a dense hidden layer containing 128 neurons. The parameter input_shape=(13,) indicates that the input data contains 13 features. The activation function used is ReLU (Rectified Linear Unit), which introduces non-linearity into the model and helps the network learn complex relationships. ReLU returns the input directly if it is positive; otherwise, it returns zero. The parameter name='dense_1' assigns a custom name to the layer.
+
+The second hidden layer is defined as:
+
+model.add(Dense(64, activation='relu', name='dense_2'))
+
+This layer contains 64 neurons and also uses the ReLU activation function. Hidden layers help the neural network learn patterns and relationships between input features and the target variable.
+
+The output layer is defined using:
+
+model.add(Dense(1, activation='linear', name='dense_output'))
+
+Since this is a regression problem, the output layer contains only one neuron and uses a linear activation function. Linear activation is suitable for predicting continuous numerical values because it allows the output to take any real value.
+
+The model is then compiled using:
+
+model.compile(optimizer='adam', loss='mse', metrics=['mae'])
+
+Compilation configures the learning process of the neural network. The adam optimizer is used for updating weights efficiently during training. Adam combines the advantages of gradient descent and momentum optimization techniques. The loss function used is mse (Mean Squared Error), which measures the average squared difference between actual and predicted values. Since this is a regression problem, MSE is an appropriate loss function. The metric mae (Mean Absolute Error) is also included to measure the average absolute prediction error.
+
+The statement model.summary() prints the architecture of the neural network, including the number of layers, output shapes, and trainable parameters. This helps verify the model structure before training.
+
+The model is trained using:
+
+history = model.fit(X_train, y_train, epochs=100, validation_split=0.05, verbose=1)
+
+The fit() function trains the neural network using the training data. The parameter epochs=100 means the entire training dataset will pass through the network 100 times. During each epoch, the network updates its weights to reduce prediction errors. The parameter validation_split=0.05 reserves 5% of the training data for validation. Validation data helps monitor the model’s performance during training and detect overfitting. The parameter verbose=1 displays training progress after each epoch.
+
+Once training is completed, the model is evaluated using testing data through the line:
+
+mse_nn, mae_nn = model.evaluate(X_test, y_test)
+
+The evaluate() function calculates the loss and evaluation metrics on unseen test data. Here, mse_nn stores the Mean Squared Error value, and mae_nn stores the Mean Absolute Error value. Lower values indicate better prediction accuracy.
+
+Finally, the results are displayed using:
+
+print('Mean squared error on test data: ', mse_nn)
+print('Mean absolute error on test data: ', mae_nn)
+
+These statements print the final evaluation metrics of the trained neural network model. Mean Squared Error indicates how close the predicted values are to actual values, while Mean Absolute Error provides the average prediction error in absolute terms.
+
+Overall, this practical provides a complete understanding of implementing a deep learning regression model using TensorFlow and Keras. It covers important concepts such as dataset loading, preprocessing, feature scaling, train-test splitting, neural network architecture design, activation functions, model training, optimization, validation, and evaluation. The experiment demonstrates how Artificial Neural Networks can be effectively used for predicting continuous numerical values such as housing prices.

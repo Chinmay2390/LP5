@@ -1,0 +1,322 @@
+Theory of Sequential and Parallel Sorting Algorithms using OpenMP in C++
+
+Sorting is one of the most fundamental operations in computer science. It is used to arrange data in a specific order, either ascending or descending, to make searching, processing, and analysis easier and faster. Sorting algorithms are widely used in databases, operating systems, search engines, artificial intelligence, data analysis, and many real-world applications. In this practical, Sequential and Parallel implementations of Bubble Sort and Merge Sort are demonstrated using OpenMP in C++.
+
+The main objective of this practical is to compare the performance of sequential and parallel sorting algorithms and understand how parallel programming improves execution speed using multiple threads.
+
+The program uses OpenMP, which is an API that supports shared-memory multiprocessing. OpenMP allows a program to divide work among multiple CPU cores so that different tasks can execute simultaneously.
+
+The required header files are included at the beginning:
+
+#include <iostream>
+#include <vector>
+#include <cstdlib>
+#include <ctime>
+#include <omp.h>
+
+The iostream header is used for input and output operations. The vector header is used to create dynamic arrays. The cstdlib and ctime headers are used for generating random numbers and initializing random seeds. The omp.h header provides OpenMP functions and directives required for parallel programming.
+
+The statement:
+
+using namespace std;
+
+allows standard C++ functions and objects to be used without writing std:: repeatedly.
+
+The following macro defines the size of the array:
+
+#define SIZE 10000
+
+This means the program will generate and sort 10,000 random elements.
+
+⸻
+
+Sequential Bubble Sort
+
+Bubble Sort is a simple comparison-based sorting algorithm. It repeatedly compares adjacent elements and swaps them if they are in the wrong order. After every pass, the largest element moves to its correct position, similar to bubbles rising to the surface of water.
+
+The sequential Bubble Sort function is:
+
+void bubbleSortSeq(vector<int>& arr)
+
+The size of the array is stored in variable n:
+
+int n = arr.size();
+
+The outer loop controls the number of passes:
+
+for (int i = 0; i < n - 1; i++)
+
+The inner loop performs comparisons between adjacent elements:
+
+for (int j = 0; j < n - i - 1; j++)
+
+The condition:
+
+if (arr[j] > arr[j + 1])
+
+checks whether two adjacent elements are in the wrong order. If true, the elements are swapped using:
+
+swap(arr[j], arr[j + 1]);
+
+Bubble Sort is simple to understand but inefficient for large datasets because its time complexity is O(n²).
+
+⸻
+
+Parallel Bubble Sort (Odd-Even Sort)
+
+The parallel version of Bubble Sort uses the Odd-Even Transposition method. In this approach, comparisons are divided into odd and even phases, allowing multiple comparisons to happen simultaneously.
+
+The function is defined as:
+
+void bubbleSortParallel(vector<int>& arr)
+
+The outer loop runs for all passes:
+
+for (int i = 0; i < n; i++)
+
+The even phase is implemented using:
+
+#pragma omp parallel for
+
+This OpenMP directive divides loop iterations among multiple threads.
+
+The even indexed comparisons are:
+
+for (int j = 0; j < n - 1; j += 2)
+
+Here, threads simultaneously compare pairs like (0,1), (2,3), (4,5) and so on.
+
+The swapping condition remains the same:
+
+if (arr[j] > arr[j + 1]) {
+    swap(arr[j], arr[j + 1]);
+}
+
+The odd phase is executed similarly:
+
+#pragma omp parallel for
+
+with the loop:
+
+for (int j = 1; j < n - 1; j += 2)
+
+This compares pairs like (1,2), (3,4), (5,6) simultaneously.
+
+By dividing the comparisons among multiple threads, sorting becomes faster compared to sequential Bubble Sort.
+
+⸻
+
+Merge Function
+
+Merge Sort follows the Divide and Conquer approach. The array is repeatedly divided into smaller parts until each part contains a single element. These parts are then merged back in sorted order.
+
+The merge operation is implemented in the function:
+
+void merge(vector<int>& arr, int l, int m, int r)
+
+Here:
+
+* l is the left index
+* m is the middle index
+* r is the right index
+
+Temporary arrays are created:
+
+vector<int> left(arr.begin() + l, arr.begin() + m + 1);
+vector<int> right(arr.begin() + m + 1, arr.begin() + r + 1);
+
+These arrays store left and right halves of the original array.
+
+The variables:
+
+int i = 0, j = 0, k = l;
+
+are used for traversal and merging.
+
+The following loop compares elements from both halves:
+
+while (i < left.size() && j < right.size())
+
+If the left element is smaller, it is copied to the original array:
+
+if (left[i] <= right[j]) arr[k++] = left[i++];
+
+Otherwise, the right element is copied:
+
+else arr[k++] = right[j++];
+
+The remaining elements from both arrays are copied using:
+
+while (i < left.size()) arr[k++] = left[i++];
+while (j < right.size()) arr[k++] = right[j++];
+
+The merge operation combines two sorted halves into one sorted array.
+
+⸻
+
+Sequential Merge Sort
+
+The sequential Merge Sort function is:
+
+void mergeSortSeq(vector<int>& arr, int l, int r)
+
+The condition:
+
+if (l < r)
+
+ensures recursion continues only when more than one element exists.
+
+The middle index is calculated:
+
+int m = (l + r) / 2;
+
+The left half is sorted recursively:
+
+mergeSortSeq(arr, l, m);
+
+The right half is sorted recursively:
+
+mergeSortSeq(arr, m + 1, r);
+
+Finally, both halves are merged:
+
+merge(arr, l, m, r);
+
+Merge Sort is more efficient than Bubble Sort and has a time complexity of O(n log n).
+
+⸻
+
+Parallel Merge Sort
+
+The parallel version of Merge Sort improves performance by sorting left and right halves simultaneously using OpenMP sections.
+
+The function is:
+
+void mergeSortParallel(vector<int>& arr, int l, int r, int depth)
+
+The parameter depth controls how many recursive levels will execute in parallel.
+
+If the depth becomes zero:
+
+if (depth <= 0)
+
+the sequential Merge Sort is used to avoid excessive thread creation.
+
+Otherwise, OpenMP parallel sections are used:
+
+#pragma omp parallel sections
+
+This directive allows different code sections to run simultaneously.
+
+The first section sorts the left half:
+
+#pragma omp section
+mergeSortParallel(arr, l, m, depth - 1);
+
+The second section sorts the right half:
+
+#pragma omp section
+mergeSortParallel(arr, m + 1, r, depth - 1);
+
+Both halves execute concurrently on different threads.
+
+After sorting, the merge function combines them:
+
+merge(arr, l, m, r);
+
+Parallel Merge Sort significantly reduces execution time for large arrays.
+
+⸻
+
+Random Array Generation
+
+The function:
+
+void generateRandom(vector<int>& arr)
+
+fills the array with random numbers.
+
+The loop:
+
+for (int &x : arr)
+
+iterates through all elements.
+
+Random values are assigned using:
+
+x = rand() % 100000;
+
+This generates random integers between 0 and 99,999.
+
+⸻
+
+Main Function Explanation
+
+The program execution begins from the main() function.
+
+The statement:
+
+omp_set_num_threads(4);
+
+sets the number of OpenMP threads to 4. This enables parallel execution on four threads.
+
+The arrays are created using:
+
+vector<int> arr(SIZE), temp;
+
+Random values are generated using:
+
+srand(time(0));
+generateRandom(arr);
+
+The timing variables are declared:
+
+double start, end;
+
+The execution time of each algorithm is measured using:
+
+omp_get_wtime()
+
+This function returns the current wall-clock time.
+
+Each sorting algorithm is executed separately:
+
+* Sequential Bubble Sort
+* Parallel Bubble Sort
+* Sequential Merge Sort
+* Parallel Merge Sort
+
+The execution time is displayed using cout.
+
+⸻
+
+Advantages of Parallel Sorting
+
+Parallel sorting algorithms provide several advantages:
+
+1. Faster execution for large datasets.
+2. Better utilization of multi-core processors.
+3. Reduced computation time.
+4. Improved system performance.
+5. Efficient handling of big data applications.
+
+⸻
+
+Applications of Sorting Algorithms
+
+Sorting algorithms are widely used in:
+
+* Database management systems
+* Search engines
+* Operating systems
+* Data analytics
+* Machine learning
+* Banking systems
+* E-commerce applications
+* Scientific computing
+
+⸻
+
+Conclusion
+
+This practical demonstrates the implementation of Sequential and Parallel Bubble Sort and Merge Sort using OpenMP in C++. Bubble Sort uses repeated comparisons and swaps, while Merge Sort uses the divide-and-conquer approach. OpenMP directives such as #pragma omp parallel for, #pragma omp parallel sections, and #pragma omp section are used to achieve parallelism. Parallel algorithms improve execution speed by dividing work among multiple threads. The comparison of sequential and parallel execution times shows the importance of parallel programming in improving computational efficiency for large datasets.

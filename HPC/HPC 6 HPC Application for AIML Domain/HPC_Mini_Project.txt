@@ -1,0 +1,359 @@
+Theory of Parallel Quick Sort using MPI in C++
+
+Sorting is one of the most important operations in computer science and is widely used in databases, search engines, operating systems, scientific computing, and data analytics. Quick Sort is one of the fastest sorting algorithms and follows the Divide and Conquer technique. In this practical, Quick Sort is implemented using MPI (Message Passing Interface) to achieve parallel sorting across multiple processes.
+
+MPI is a communication protocol used for parallel programming in distributed memory systems. It allows multiple processes to communicate with each other using message passing. MPI is commonly used in supercomputers, clusters, scientific simulations, and high-performance computing applications.
+
+The objective of this practical is to implement Parallel Quick Sort using MPI and compare the performance of parallel execution with sequential execution.
+
+The program begins with the inclusion of required header files:
+
+#include <mpi.h>
+#include <iostream>
+#include <vector>
+#include <cstdlib>
+#include <ctime>
+
+The mpi.h header provides MPI functions required for process communication. The iostream header is used for input and output operations. The vector header is used for dynamic arrays. The cstdlib and ctime headers are used for random number generation and timing functions.
+
+The statement:
+
+using namespace std;
+
+allows standard C++ functions and objects to be used without writing std::.
+
+The following macro defines the total number of elements:
+
+#define N 10000
+
+This means the program sorts 10,000 random integers.
+
+⸻
+
+MPI Programming Model
+
+MPI follows a distributed memory model where multiple processes execute independently and communicate through messages.
+
+Important MPI concepts include:
+
+* Processes
+* Ranks
+* Communicators
+* Message Passing
+
+Each process has its own memory space. Processes communicate using MPI functions such as:
+
+* MPI_Scatter()
+* MPI_Gather()
+* MPI_Barrier()
+
+⸻
+
+Partition Function
+
+The partition function is one of the most important parts of Quick Sort.
+
+The function is:
+
+int partition(vector<int>& arr, int low, int high)
+
+This function selects a pivot element and places it in its correct sorted position.
+
+The pivot is selected as:
+
+int pivot = arr[high];
+
+The variable:
+
+int i = low - 1;
+
+stores the index of smaller elements.
+
+The loop:
+
+for (int j = low; j < high; j++)
+
+traverses the array.
+
+The condition:
+
+if (arr[j] < pivot)
+
+checks whether the current element is smaller than the pivot.
+
+If true, elements are swapped using:
+
+swap(arr[i], arr[j]);
+
+Finally, the pivot is placed in the correct position using:
+
+swap(arr[i + 1], arr[high]);
+
+The partition index is returned:
+
+return i + 1;
+
+⸻
+
+Sequential Quick Sort Function
+
+The Quick Sort function is:
+
+void quicksort(vector<int>& arr, int low, int high)
+
+Quick Sort follows the Divide and Conquer approach.
+
+The condition:
+
+if (low < high)
+
+ensures recursion continues only when the subarray contains more than one element.
+
+The partition index is calculated:
+
+int pi = partition(arr, low, high);
+
+The left subarray is sorted recursively:
+
+quicksort(arr, low, pi - 1);
+
+The right subarray is sorted recursively:
+
+quicksort(arr, pi + 1, high);
+
+Quick Sort has an average time complexity of:
+
+O(n \log n)
+
+which makes it faster than many other sorting algorithms.
+
+⸻
+
+Main Function Explanation
+
+The execution of the program begins from the main() function.
+
+MPI variables are declared:
+
+int rank, size;
+
+Here:
+
+* rank represents the process ID.
+* size represents the total number of processes.
+
+MPI is initialized using:
+
+MPI_Init(&argc, &argv);
+
+This function starts the MPI execution environment.
+
+The rank of each process is obtained using:
+
+MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+
+The total number of processes is obtained using:
+
+MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+The communicator:
+
+MPI_COMM_WORLD
+
+contains all MPI processes participating in the program.
+
+⸻
+
+Data Distribution
+
+The total number of elements is stored in:
+
+int n = N;
+
+The number of elements assigned to each process is:
+
+int chunk = n / size;
+
+The vectors are declared:
+
+vector<int> data;
+vector<int> sub_data(chunk);
+
+* data stores the complete dataset.
+* sub_data stores the portion assigned to each process.
+
+⸻
+
+Root Process Data Generation
+
+Only the root process (rank == 0) generates random data:
+
+if (rank == 0)
+
+Memory is allocated using:
+
+data.resize(n);
+
+Random numbers are generated using:
+
+data[i] = rand() % 10000;
+
+This creates integers between 0 and 9999.
+
+⸻
+
+MPI Barrier Synchronization
+
+The statement:
+
+MPI_Barrier(MPI_COMM_WORLD);
+
+synchronizes all processes.
+
+No process proceeds until every process reaches the barrier.
+
+This ensures accurate timing measurements.
+
+⸻
+
+Parallel Execution Timing
+
+The parallel execution start time is recorded using:
+
+start_parallel = MPI_Wtime();
+
+MPI_Wtime() returns wall-clock time.
+
+The end time is similarly recorded after execution.
+
+⸻
+
+MPI Scatter Operation
+
+Data distribution is performed using:
+
+MPI_Scatter(rank == 0 ? data.data() : NULL, chunk, MPI_INT,
+            sub_data.data(), chunk, MPI_INT,
+            0, MPI_COMM_WORLD);
+
+MPI_Scatter() divides the main array into smaller chunks and distributes them among processes.
+
+Parameters include:
+
+* Source data
+* Chunk size
+* Data type
+* Destination buffer
+* Root process
+* Communicator
+
+Each process receives chunk number of elements.
+
+Thus, the workload is divided among multiple processes.
+
+⸻
+
+Local Sorting
+
+Each process independently sorts its local chunk using:
+
+quicksort(sub_data, 0, chunk - 1);
+
+Since all processes work simultaneously, sorting becomes parallel.
+
+⸻
+
+MPI Gather Operation
+
+After local sorting, results are collected using:
+
+MPI_Gather(sub_data.data(), chunk, MPI_INT,
+           rank == 0 ? data.data() : NULL, chunk, MPI_INT,
+           0, MPI_COMM_WORLD);
+
+MPI_Gather() collects sorted chunks from all processes and stores them in the root process.
+
+⸻
+
+Final Merge at Root Process
+
+After gathering, the root process performs final sorting:
+
+quicksort(data, 0, n - 1);
+
+This combines all sorted chunks into one completely sorted array.
+
+⸻
+
+Sequential Timing Measurement
+
+Sequential execution time is measured using:
+
+double start_seq = clock();
+
+and
+
+double end_seq = clock();
+
+The execution time is calculated using:
+
+(end_seq - start_seq) / CLOCKS_PER_SEC
+
+⸻
+
+Speedup Calculation
+
+Speedup measures performance improvement due to parallel execution.
+
+The formula used is:
+
+\text{Speedup} = \frac{\text{Sequential Time}}{\text{Parallel Time}}
+
+The implementation is:
+
+double speedup = ((end_seq - start_seq) / CLOCKS_PER_SEC) / (end_parallel - start_parallel);
+
+A higher speedup indicates better parallel performance.
+
+⸻
+
+MPI Finalization
+
+MPI execution is terminated using:
+
+MPI_Finalize();
+
+This cleans up the MPI environment.
+
+⸻
+
+Advantages of Parallel Quick Sort using MPI
+
+Parallel Quick Sort using MPI provides several advantages:
+
+1. Faster execution for large datasets.
+2. Efficient workload distribution.
+3. Better utilization of multiple processors.
+4. Reduced execution time.
+5. Suitable for distributed computing systems.
+
+⸻
+
+Applications of MPI and Parallel Sorting
+
+MPI-based parallel sorting is widely used in:
+
+* High Performance Computing
+* Scientific Simulations
+* Big Data Processing
+* Weather Forecasting
+* Machine Learning
+* Distributed Systems
+* Cloud Computing
+* Research Applications
+
+⸻
+
+Conclusion
+
+This practical demonstrates Parallel Quick Sort using MPI in C++. MPI distributes data among multiple processes using MPI_Scatter() and collects results using MPI_Gather(). Each process independently performs Quick Sort on its assigned data chunk, enabling parallel execution. The program also compares parallel execution time with sequential execution time and calculates speedup. This practical helps in understanding distributed parallel computing, MPI communication functions, process synchronization, workload distribution, and high-performance computing concepts.

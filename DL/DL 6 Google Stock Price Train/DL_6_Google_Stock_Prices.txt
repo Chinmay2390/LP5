@@ -1,0 +1,251 @@
+This practical demonstrates the implementation of a Recurrent Neural Network (RNN) using Long Short-Term Memory (LSTM) layers for predicting Google stock prices. Stock price prediction is one of the most important applications of Deep Learning and Time Series Analysis. Unlike traditional machine learning models, Recurrent Neural Networks are specially designed for sequential data where previous information influences future outcomes. In this experiment, the model learns patterns from historical Google stock prices and predicts future stock prices based on past observations.
+
+The practical begins by importing the required libraries:
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+The numpy library is used for numerical operations and array manipulation. The pandas library is used for data loading and preprocessing, while matplotlib.pyplot is used for plotting graphs and visualizing the results.
+
+The following statement imports the feature scaling tool:
+
+from sklearn.preprocessing import MinMaxScaler
+
+MinMaxScaler is used to normalize data into a range between 0 and 1. Feature scaling is extremely important in Deep Learning because neural networks perform better when input values are normalized. Since stock prices may contain very large values, scaling helps stabilize and speed up the training process.
+
+The next set of statements imports the required Keras modules:
+
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense
+from tensorflow.keras.layers import LSTM
+from tensorflow.keras.layers import Dropout
+
+The Sequential model is used to create a neural network by stacking layers sequentially. The Dense layer is a fully connected neural network layer. The LSTM layer is a special type of recurrent neural network layer capable of learning long-term dependencies in sequential data. The Dropout layer helps prevent overfitting by randomly disabling neurons during training.
+
+The training dataset is loaded using:
+
+dataset_train = pd.read_csv('Google_Stock_Price_Train.csv')
+
+The read_csv() function loads the training dataset into a Pandas DataFrame. The dataset contains historical Google stock prices, including columns such as Open, High, Low, Close, and Volume. In this experiment, only the Open stock price column is used for prediction.
+
+The following line extracts the training values:
+
+training_set = dataset_train.iloc[:, 1:2].values
+
+The iloc function selects rows and columns using index positions. Here, the column at index 1 is selected, which corresponds to the opening stock price. The .values attribute converts the selected data into a NumPy array.
+
+Feature scaling is then applied using:
+
+sc = MinMaxScaler(feature_range=(0,1))
+
+This creates a scaler object that normalizes values between 0 and 1.
+
+The next line performs scaling:
+
+training_set_scaled = sc.fit_transform(training_set)
+
+The fit_transform() function first learns the minimum and maximum values of the dataset and then transforms the data into scaled form.
+
+The next section creates a data structure with 60 timesteps:
+
+X_train = []
+y_train = []
+
+The input data X_train stores sequences of previous stock prices, while y_train stores the corresponding target values.
+
+The following loop prepares the sequential training data:
+
+for i in range(60, len(training_set_scaled)):
+    X_train.append(training_set_scaled[i-60:i, 0])
+    y_train.append(training_set_scaled[i, 0])
+
+This loop uses the previous 60 stock prices to predict the next stock price. For each iteration:
+
+* training_set_scaled[i-60:i, 0] selects the previous 60 days of stock prices.
+* training_set_scaled[i, 0] selects the current stock price as the target output.
+
+This approach allows the LSTM network to learn temporal dependencies and trends in stock price movements.
+
+The training data is then converted into NumPy arrays:
+
+X_train = np.array(X_train)
+y_train = np.array(y_train)
+
+Neural networks require numerical arrays as input.
+
+The next step reshapes the training data:
+
+X_train = np.reshape(
+    X_train,
+    (X_train.shape[0], X_train.shape[1], 1)
+)
+
+LSTM layers expect input data in three dimensions:
+
+1. Number of samples
+2. Number of timesteps
+3. Number of features
+
+Here:
+
+* X_train.shape[0] represents the number of training samples.
+* X_train.shape[1] represents the 60 timesteps.
+* 1 represents one feature, which is the stock opening price.
+
+The Recurrent Neural Network model is then created:
+
+model = Sequential()
+
+The first LSTM layer is added using:
+
+model.add(LSTM(
+    units=50,
+    return_sequences=True,
+    input_shape=(X_train.shape[1], 1)
+))
+
+The parameter units=50 specifies that the layer contains 50 memory cells or neurons. LSTM cells are capable of remembering long-term information using gates such as input gate, forget gate, and output gate.
+
+The parameter return_sequences=True ensures that the layer returns the full sequence of outputs instead of only the final output. This is necessary because another LSTM layer follows it.
+
+The parameter input_shape=(X_train.shape[1], 1) defines the shape of the input data.
+
+A dropout layer is added next:
+
+model.add(Dropout(0.2))
+
+The dropout rate of 0.2 means that 20% of neurons are randomly ignored during training. This reduces overfitting and improves generalization.
+
+The second and third LSTM layers are added similarly:
+
+model.add(LSTM(
+    units=50,
+    return_sequences=True
+))
+
+These layers continue learning deeper sequential patterns from stock price data.
+
+Another dropout layer follows each LSTM layer to improve regularization.
+
+The fourth LSTM layer is added using:
+
+model.add(LSTM(units=50))
+
+This final LSTM layer does not use return_sequences=True because it outputs only the final prediction sequence.
+
+The output layer is then added:
+
+model.add(Dense(units=1))
+
+The dense layer contains one neuron because the model predicts a single continuous value representing the stock price.
+
+The model is compiled using:
+
+model.compile(
+    optimizer='adam',
+    loss='mean_squared_error'
+)
+
+The adam optimizer is an adaptive optimization algorithm used for efficient training. The loss function mean_squared_error measures the average squared difference between actual and predicted stock prices. Since stock prediction is a regression problem, MSE is an appropriate loss function.
+
+The statement:
+
+model.summary()
+
+displays the architecture of the neural network, including layer information and trainable parameters.
+
+The model is trained using:
+
+model.fit(
+    X_train,
+    y_train,
+    epochs=50,
+    batch_size=32
+)
+
+The parameter epochs=50 means the entire training dataset passes through the network 50 times. The parameter batch_size=32 indicates that 32 samples are processed together before updating weights.
+
+The testing dataset is loaded using:
+
+dataset_test = pd.read_csv('Google_Stock_Price_Test.csv')
+
+The real stock prices are extracted using:
+
+real_stock_price = dataset_test.iloc[:, 1:2].values
+
+The training and testing datasets are combined:
+
+dataset_total = pd.concat(
+    (dataset_train['Open'], dataset_test['Open']),
+    axis=0
+)
+
+This is done to prepare sequential inputs for prediction because predicting future stock prices requires the previous 60 timesteps.
+
+The input data for testing is prepared using:
+
+inputs = dataset_total[
+    len(dataset_total) - len(dataset_test) - 60:
+].values
+
+The inputs are reshaped and scaled similarly to the training data.
+
+The following loop creates testing sequences:
+
+for i in range(60, 60 + len(dataset_test)):
+    X_test.append(inputs[i-60:i, 0])
+
+This creates sequences of 60 previous stock prices for prediction.
+
+The testing data is reshaped into three dimensions for the LSTM model.
+
+Stock prices are predicted using:
+
+predicted_stock_price = model.predict(X_test)
+
+The predicted values are then converted back to their original scale using:
+
+predicted_stock_price = sc.inverse_transform(
+    predicted_stock_price
+)
+
+The inverse_transform() function restores the normalized values back to actual stock price values.
+
+Finally, the results are visualized using Matplotlib:
+
+plt.figure(figsize=(10,6))
+
+The real stock prices are plotted in red:
+
+plt.plot(
+    real_stock_price,
+    color='red',
+    label='Real Google Stock Price'
+)
+
+The predicted stock prices are plotted in blue:
+
+plt.plot(
+    predicted_stock_price,
+    color='blue',
+    label='Predicted Google Stock Price'
+)
+
+Titles and axis labels are added using:
+
+plt.title('Google Stock Price Prediction using RNN')
+plt.xlabel('Time')
+plt.ylabel('Google Stock Price')
+
+The legend is displayed using:
+
+plt.legend()
+
+Finally, the graph is shown using:
+
+plt.show()
+
+The graph visually compares actual and predicted stock prices, helping evaluate model performance.
+
+Overall, this practical provides a detailed understanding of Recurrent Neural Networks and Long Short-Term Memory networks for time series forecasting. It explains important concepts such as sequential data processing, feature scaling, timesteps, LSTM architecture, dropout regularization, regression prediction, model training, and visualization. The experiment demonstrates how Deep Learning models can learn historical stock price patterns and predict future market trends effectively.
